@@ -93,6 +93,19 @@ test('cancels the request when the screen unmounts', async () => {
   expect(signal?.aborted).toBe(true)
 })
 
+test('refreshes study time when a report is confirmed after the screen opens', async () => {
+  const before = await createDemoApi('empty').getProgress()
+  const after = { ...before, summary: { ...before.summary, study_seconds: 12 } }
+  const getProgress = jest
+    .fn<ProgressApi['getProgress']>()
+    .mockResolvedValueOnce(before)
+    .mockResolvedValueOnce(after)
+  renderScreen({ getProgress })
+  expect(await screen.findByText('0 мин')).toBeTruthy()
+  fireEvent(window, new Event('skillsprint:progress'))
+  expect(await screen.findByText('12 сек')).toBeTruthy()
+})
+
 test('ignores a previous period response even if the request finishes after abort', async () => {
   const requests: ((progress: Progress) => void)[] = []
   const getProgress = jest.fn<ProgressApi['getProgress']>(
