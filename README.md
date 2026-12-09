@@ -58,6 +58,8 @@ Invoke-RestMethod 'http://localhost:8099/api/progress' -Headers @{ Authorization
 
 Модуль экспортирует `contractVersion = 1` и `mount(element, context): NanoInstance`. `mount` валидирует аргументы через поставляемый архив `@skillsprint/contracts`, владеет отдельным React root и привязывает Goober к целевому DOM-узлу экземпляра. `unmount` отменяет запросы, освобождает React root и удаляет собственные узлы. Оболочка управляет заголовком, маршрутизацией и авторизацией.
 
+Для отдельного стенда BroJS тот же `dist/index.js` поддерживает вызов `mount(component, element, { push })` и экспортирует `unmount()`. В этом режиме запросы идут на `/api/progress`; для реальных данных стенду нужны доступный API и пользовательская сессия. Публикация сборки и настройка маршрута стенда выполняются отдельно.
+
 Для обновления архива из рабочего клона оболочки используйте `npm.cmd run contracts:pack`. На Windows, если скрипт выдаёт `spawnSync npm ENOENT`, выполните в оболочке:
 
 ```powershell

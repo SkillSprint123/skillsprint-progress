@@ -2,7 +2,9 @@ import { expect, jest, test } from '@jest/globals'
 import { act, within } from '@testing-library/react'
 import type { NanoContext, NanoInstance } from '@skillsprint/contracts'
 import { createRoot } from 'react-dom/client'
-import { contractVersion, mount } from '../src'
+import component, { contractVersion, mount, unmount } from '../src'
+import { createDemoApi } from '../src/api/demoApi'
+import * as progressApi from '../src/api/progressApi'
 
 jest.mock('react-dom/client', () => {
   const actual =
@@ -16,6 +18,35 @@ const context: NanoContext = {
   user: null,
   navigate: jest.fn(),
 }
+
+test('supports the Fire.app mount and unmount lifecycle', async () => {
+  const api = jest
+    .spyOn(progressApi, 'createProgressApi')
+    .mockReturnValue(createDemoApi())
+  const host = document.createElement('main')
+  const sibling = document.createElement('aside')
+  host.append(sibling)
+  document.body.append(host)
+  try {
+    await act(async () => {
+      mount(component.default, host, { push: jest.fn() })
+    })
+    expect(api).toHaveBeenCalledWith('/api')
+    expect(within(host).getByText('Практика за неделю')).toBeTruthy()
+    await act(async () => {
+      mount(component.default, host, { push: jest.fn() })
+    })
+    expect(host.querySelectorAll('[data-skillsprint-progress]')).toHaveLength(1)
+    await act(async () => {
+      unmount()
+      unmount()
+    })
+    expect([...host.children]).toEqual([sibling])
+  } finally {
+    api.mockRestore()
+    host.remove()
+  }
+})
 
 test('mounts independently and cleans each instance without altering sibling nodes', async () => {
   const parent = document.createElement('main')
