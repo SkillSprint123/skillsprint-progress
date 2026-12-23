@@ -33,7 +33,12 @@ try {
       .querySelector('script')
       .addEventListener('error', reject, { once: true })
   })
-  const { contractVersion, mount } = await window.System.import('/index.js')
+  const {
+    default: component,
+    contractVersion,
+    mount,
+    unmount,
+  } = await window.System.import('/index.js')
   assert.equal(contractVersion, 1)
   assert.equal(typeof mount, 'function')
 
@@ -64,7 +69,15 @@ try {
   await instance.unmount()
   assert.deepEqual([...host.children], [sibling])
   assert.equal(host.querySelector('style'), null)
-  console.log('SystemJS: импорт, nano v1, рендер и очистка подтверждены')
+  assert.equal(typeof component.default, 'function')
+  assert.equal(typeof unmount, 'function')
+  mount(component.default, host, { push() {} })
+  assert.ok(host.querySelector('[data-skillsprint-progress]'))
+  unmount()
+  assert.deepEqual([...host.children], [sibling])
+  console.log(
+    'SystemJS: nano v1 и Fire.app, монтирование и очистка подтверждены',
+  )
 } finally {
   window.close()
 }

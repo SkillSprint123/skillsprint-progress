@@ -1,5 +1,5 @@
 import type { NanoContext } from '@skillsprint/contracts'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import streakIcon from '../../assets/streak.svg'
 import type { Progress, ProgressApi } from '../../api/types'
 import {
@@ -151,11 +151,15 @@ function Dashboard({
   progress,
   styles,
   standalone,
+  lowestFirst,
+  onOrderChange,
   open,
 }: {
   progress: Progress
   styles: Styles
   standalone: boolean
+  lowestFirst: boolean
+  onOrderChange: (value: boolean) => void
   open?: (section: Section) => void
 }) {
   const chartHeading = useId()
@@ -198,7 +202,11 @@ function Dashboard({
           <h2 className={styles.heading} id={topicHeading}>
             Точность по темам
           </h2>
-          <Topics topics={progress.topics} />
+          <Topics
+            topics={progress.topics}
+            lowestFirst={lowestFirst}
+            onOrderChange={onOrderChange}
+          />
         </section>
       </div>
       <Details progress={progress} styles={styles} open={open} />
@@ -217,6 +225,7 @@ export function ProgressScreen({
   demo: boolean
   standalone: boolean
 }) {
+  const [lowestFirst, setLowestFirst] = useState(false)
   const { state, retry } = useProgress(api)
   const styles = createProgressStyles(useCss())
   const hostBasePath = context.basePath
@@ -251,6 +260,8 @@ export function ProgressScreen({
         {state.kind === 'ready' && (
           <Dashboard
             progress={state.progress}
+            lowestFirst={lowestFirst}
+            onOrderChange={setLowestFirst}
             styles={styles}
             standalone={standalone}
             open={open}

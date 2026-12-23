@@ -9,6 +9,12 @@ export function useProgress(api: ProgressApi, period?: ProgressPeriod) {
   const { from, to } = period ?? {}
 
   useEffect(() => {
+    const refresh = () => setAttempt((value) => value + 1)
+    window.addEventListener('skillsprint:progress', refresh)
+    return () => window.removeEventListener('skillsprint:progress', refresh)
+  }, [])
+
+  useEffect(() => {
     const controller = new AbortController()
     setState({ kind: 'loading' })
     void api.getProgress({ from, to }, controller.signal).then(
