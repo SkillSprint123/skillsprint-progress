@@ -4,12 +4,12 @@ export function totalAttempts(days: DailyActivity[]) {
   return days.reduce((sum, day) => sum + day.attempts, 0)
 }
 
-export function sortTopics(topics: TopicProgress[]) {
+export function sortTopics(topics: TopicProgress[], lowestFirst = false) {
   return topics
     .filter((topic) => topic.attempts > 0)
     .sort(
       (a, b) =>
-        b.accuracy_percent - a.accuracy_percent ||
+        (lowestFirst ? 1 : -1) * (a.accuracy_percent - b.accuracy_percent) ||
         a.topic.localeCompare(b.topic, 'ru'),
     )
 }

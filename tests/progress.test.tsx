@@ -56,6 +56,23 @@ test('keeps loading separate from data and connects both navigation buttons', as
   expect(navigate).toHaveBeenLastCalledWith('/preview/skillsprint/trainer')
 })
 
+test('shows correct counts and preserves topic order across report refreshes', async () => {
+  renderScreen(createDemoApi())
+  const name = 'Сначала низкая точность'
+  const list = () =>
+    screen.getByRole('list', { name: 'Точность по темам за всё время' })
+  const toggle = await screen.findByRole('checkbox', { name })
+  expect(list().firstElementChild?.textContent).toContain('JavaScript')
+  expect(screen.getByText('Верно 41 из 50')).toBeTruthy()
+  fireEvent.click(toggle)
+  expect(list().firstElementChild?.textContent).toContain('Архитектура')
+  fireEvent(window, new Event('skillsprint:progress'))
+  const refreshed = await screen.findByRole('checkbox', { name })
+  expect(list().firstElementChild?.textContent).toContain('Архитектура')
+  fireEvent.click(refreshed)
+  expect(list().firstElementChild?.textContent).toContain('JavaScript')
+})
+
 test('shows local empty state and no shell actions in standalone mode', async () => {
   renderScreen(createDemoApi('empty'), true)
   expect(
