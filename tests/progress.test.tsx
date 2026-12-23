@@ -84,6 +84,16 @@ test('shows local empty state and no shell actions in standalone mode', async ()
   expect(screen.queryByRole('button')).toBeNull()
 })
 
+test('keeps the first-study hint alongside a planned task', async () => {
+  const empty = await createDemoApi('empty').getProgress()
+  const { next_focus } = await createDemoApi().getProgress()
+  renderScreen({ getProgress: async () => ({ ...empty, next_focus }) })
+  expect(await screen.findByText('Разобраться в архитектуре')).toBeTruthy()
+  expect(
+    screen.getByText('Здесь появится прогресс после первых занятий.'),
+  ).toBeTruthy()
+})
+
 test('shows an error and explicitly retries fetching', async () => {
   const getProgress = jest
     .fn<ProgressApi['getProgress']>()
