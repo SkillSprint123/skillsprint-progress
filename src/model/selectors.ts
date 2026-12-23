@@ -15,14 +15,14 @@ export function sortTopics(topics: TopicProgress[], lowestFirst = false) {
 }
 
 export function hasProgress(progress: Progress) {
-  const { summary, days, topics, next_focus, last_practice } = progress
+  const { summary, days, topics, last_practice } = progress
   return Boolean(
     summary.total_attempts ||
+    summary.questions_completed ||
     summary.study_seconds ||
     summary.streak_days ||
     days.some((day) => day.active) ||
     topics.some((topic) => topic.attempts > 0) ||
-    next_focus ||
     last_practice,
   )
 }

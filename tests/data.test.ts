@@ -77,6 +77,15 @@ test('formats values and distinguishes empty history from a quiet week', async (
   )
   expect(formatPeriod('2026-09-30', '2026-09-30')).toBe('30 сентября')
   expect(hasProgress(empty)).toBe(false)
+  expect(hasProgress({ ...empty, next_focus: populated.next_focus })).toBe(
+    false,
+  )
+  expect(
+    hasProgress({
+      ...empty,
+      summary: { ...empty.summary, questions_completed: 1 },
+    }),
+  ).toBe(true)
   expect(hasProgress({ ...populated, days: [] })).toBe(true)
   const sorted = sortTopics([
     ...populated.topics,

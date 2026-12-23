@@ -1,0 +1,112 @@
+diff --git a/README.md b/README.md
+index 68cf32a..856a853 100644
+--- a/README.md
++++ b/README.md
+@@ -1,9 +1,13 @@
+ # SkillSprint Progress
+ 
+-Микрофронтенд раздела «Прогресс» для оболочки SkillSprint. Показывает общую статистику, ответы за неделю, точность по темам, одну задачу из плана и последнюю тренировку. Версия модуля — 0.2.0, контракт подключения — nano v1.
++Микрофронтенд раздела «Прогресс» для оболочки SkillSprint. Показывает общую статистику, ответы за неделю, точность по темам, одну задачу из плана и последнюю тренировку. Версия модуля — 0.2.1, контракт подключения — nano v1.
+ 
+ [Макет Figma, фрейм «Прогресс»](https://www.figma.com/design/yaXHM7qEsWFob4Zgcb1EwD/SkillSprint-%C2%B7-App-Design?node-id=7-230)
+ 
++## Исправления в 0.2.1
++
++Если у пользователя есть только план, экран показывает и следующее задание, и подсказку о первом занятии. Пройденные вопросы учитываются даже при нулевом числе ответов.
++
+ ## Изменения в 0.2.0
+ 
+ У каждой темы видно число верных ответов из общего числа попыток. Если тем несколько, включите «Сначала низкая точность», чтобы выбрать материал для повторения. Порядок сохраняется при обновлении статистики до закрытия экрана.
+diff --git a/package-lock.json b/package-lock.json
+index 3ac0c05..f8c128b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "skillsprint-progress",
+-  "version": "0.2.0",
++  "version": "0.2.1",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "skillsprint-progress",
+-      "version": "0.2.0",
++      "version": "0.2.1",
+       "dependencies": {
+         "@skillsprint/contracts": "file:vendor/skillsprint-contracts-1.0.0.tgz",
+         "axios": "1.20.0",
+diff --git a/package.json b/package.json
+index bf0c9ca..b4eafc4 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "skillsprint-progress",
+-  "version": "0.2.0",
++  "version": "0.2.1",
+   "private": true,
+   "type": "module",
+   "engines": {
+diff --git a/src/model/selectors.ts b/src/model/selectors.ts
+index cb00a10..12d72f9 100644
+--- a/src/model/selectors.ts
++++ b/src/model/selectors.ts
+@@ -15,14 +15,14 @@ export function sortTopics(topics: TopicProgress[], lowestFirst = false) {
+ }
+ 
+ export function hasProgress(progress: Progress) {
+-  const { summary, days, topics, next_focus, last_practice } = progress
++  const { summary, days, topics, last_practice } = progress
+   return Boolean(
+     summary.total_attempts ||
++    summary.questions_completed ||
+     summary.study_seconds ||
+     summary.streak_days ||
+     days.some((day) => day.active) ||
+     topics.some((topic) => topic.attempts > 0) ||
+-    next_focus ||
+     last_practice,
+   )
+ }
+diff --git a/tests/data.test.ts b/tests/data.test.ts
+index 781c5ee..4388c44 100644
+--- a/tests/data.test.ts
++++ b/tests/data.test.ts
+@@ -77,6 +77,15 @@ test('formats values and distinguishes empty history from a quiet week', async (
+   )
+   expect(formatPeriod('2026-09-30', '2026-09-30')).toBe('30 сентября')
+   expect(hasProgress(empty)).toBe(false)
++  expect(hasProgress({ ...empty, next_focus: populated.next_focus })).toBe(
++    false,
++  )
++  expect(
++    hasProgress({
++      ...empty,
++      summary: { ...empty.summary, questions_completed: 1 },
++    }),
++  ).toBe(true)
+   expect(hasProgress({ ...populated, days: [] })).toBe(true)
+   const sorted = sortTopics([
+     ...populated.topics,
+diff --git a/tests/progress.test.tsx b/tests/progress.test.tsx
+index 24b18b9..a4dbf6f 100644
+--- a/tests/progress.test.tsx
++++ b/tests/progress.test.tsx
+@@ -84,6 +84,16 @@ test('shows local empty state and no shell actions in standalone mode', async ()
+   expect(screen.queryByRole('button')).toBeNull()
+ })
+ 
++test('keeps the first-study hint alongside a planned task', async () => {
++  const empty = await createDemoApi('empty').getProgress()
++  const { next_focus } = await createDemoApi().getProgress()
++  renderScreen({ getProgress: async () => ({ ...empty, next_focus }) })
++  expect(await screen.findByText('Разобраться в архитектуре')).toBeTruthy()
++  expect(
++    screen.getByText('Здесь появится прогресс после первых занятий.'),
++  ).toBeTruthy()
++})
++
+ test('shows an error and explicitly retries fetching', async () => {
+   const getProgress = jest
+     .fn<ProgressApi['getProgress']>()
