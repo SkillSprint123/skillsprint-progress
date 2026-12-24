@@ -7,6 +7,7 @@ import { createDemoApiForUrl, isDemoApi } from './api/demoApi'
 import { createProgressApi } from './api/progressApi'
 import { StyleScope } from './styles/StyleScope'
 import { ProgressScreen } from './ui/ProgressScreen/ProgressScreen'
+import { getConfigValue } from '@brojs/cli'
 
 export const contractVersion = 1 as const
 
@@ -18,7 +19,7 @@ function mountStandalone(
 ) {
   return mountProgress(element, {
     basePath: '/',
-    apiBaseUrl: '/api',
+    apiBaseUrl: getConfigValue('skillsprint-progress.api') || '/api',
     user: null,
     navigate,
   })
