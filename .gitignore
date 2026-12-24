@@ -6,3 +6,5 @@ coverage/
 *.log
 *:Zone.Identifier
 .idea
+# Windows download metadata
+*:Zone.Identifier

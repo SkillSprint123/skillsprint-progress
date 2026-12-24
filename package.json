@@ -23,6 +23,7 @@
     "verify": "npm run check && npm run build:prod && npm run check:module"
   },
   "dependencies": {
+    "@brojs/cli": "2.0.1",
     "@skillsprint/contracts": "file:vendor/skillsprint-contracts-1.0.0.tgz",
     "axios": "1.20.0",
     "goober": "2.1.19",

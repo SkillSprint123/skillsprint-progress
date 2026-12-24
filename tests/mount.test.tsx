@@ -1,10 +1,15 @@
 import { expect, jest, test } from '@jest/globals'
+import { getConfigValue } from '@brojs/cli'
 import { act, within } from '@testing-library/react'
 import type { NanoContext, NanoInstance } from '@skillsprint/contracts'
 import { createRoot } from 'react-dom/client'
 import component, { contractVersion, mount, unmount } from '../src'
 import { createDemoApi } from '../src/api/demoApi'
 import * as progressApi from '../src/api/progressApi'
+
+jest.mock('@brojs/cli', () => ({
+  getConfigValue: jest.fn(),
+}))
 
 jest.mock('react-dom/client', () => {
   const actual =
@@ -20,6 +25,7 @@ const context: NanoContext = {
 }
 
 test('supports the Fire.app mount and unmount lifecycle', async () => {
+  jest.mocked(getConfigValue).mockReset()
   const api = jest
     .spyOn(progressApi, 'createProgressApi')
     .mockReturnValue(createDemoApi())
@@ -31,6 +37,7 @@ test('supports the Fire.app mount and unmount lifecycle', async () => {
     await act(async () => {
       mount(component.default, host, { push: jest.fn() })
     })
+    expect(getConfigValue).toHaveBeenCalledWith('skillsprint-progress.api')
     expect(api).toHaveBeenCalledWith('/api')
     expect(within(host).getByText('Практика за неделю')).toBeTruthy()
     await act(async () => {
@@ -48,7 +55,39 @@ test('supports the Fire.app mount and unmount lifecycle', async () => {
   }
 })
 
+test('uses the configured API URL in standalone mode', async () => {
+  const apiBaseUrl = 'http://localhost:8080/api/browser'
+
+  jest.mocked(getConfigValue).mockReset()
+  jest.mocked(getConfigValue).mockReturnValue(apiBaseUrl)
+
+  const api = jest
+    .spyOn(progressApi, 'createProgressApi')
+    .mockReturnValue(createDemoApi())
+
+  const host = document.createElement('main')
+  document.body.append(host)
+
+  try {
+    await act(async () => {
+      mount(component.default, host, { push: jest.fn() })
+    })
+
+    expect(getConfigValue).toHaveBeenCalledWith('skillsprint-progress.api')
+    expect(api).toHaveBeenCalledWith(apiBaseUrl)
+    expect(within(host).getByText('Практика за неделю')).toBeTruthy()
+  } finally {
+    await act(async () => {
+      unmount()
+    })
+    jest.mocked(getConfigValue).mockReset()
+    api.mockRestore()
+    host.remove()
+  }
+})
+
 test('mounts independently and cleans each instance without altering sibling nodes', async () => {
+  jest.mocked(getConfigValue).mockReset()
   const parent = document.createElement('main')
   parent.append(document.createElement('aside'))
   document.body.append(parent)
@@ -60,6 +99,7 @@ test('mounts independently and cleans each instance without altering sibling nod
       first = mount(parent, context)
       second = mount(parent, context)
     })
+    expect(getConfigValue).not.toHaveBeenCalled()
     expect(within(parent).getAllByText('Демонстрационные данные')).toHaveLength(
       2,
     )
